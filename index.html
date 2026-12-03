@@ -128,6 +128,18 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
 .savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:10px 12px;margin:-4px 0 12px;box-shadow:0 -6px 20px rgba(6,34,46,.12)}
 .savebar span{flex:1;font-size:14px;font-weight:600}
 @media(max-width:600px){.cnt .cin{max-width:none}.cnt td.r .cin{text-align:start;margin:0}}
+.chklist{display:grid;gap:8px;margin-bottom:12px}
+.chkgrp{font-weight:700;font-size:15px;margin:10px 0 0}
+.chkrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.chkrow.done{border-color:var(--ink);background:var(--soft)}
+.chkname{display:flex;flex-direction:column;gap:2px;flex:1 1 240px}.chkname b{font-size:16px}
+.chkbtns{display:flex;gap:6px;flex-wrap:wrap}
+.chkbtns button{min-height:44px;padding:6px 14px;border-radius:99px}
+.chkbtns button.ok{font-weight:700}
+.chkbtns button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chkbtns button.bad[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#mvToggle{margin:6px 0 4px}
+@media(max-width:600px){.chkbtns{width:100%}.chkbtns button{flex:1}}
 .x0{border:0;background:none;font-size:24px;line-height:1;padding:4px 10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -191,6 +203,7 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
     <input class="search" id="kq" type="search" placeholder="ค้นหารหัส ชื่อ หมวด หรือที่เก็บ" aria-label="ค้นหาสต๊อก">
     <select class="sort" id="kkind" aria-label="ประเภท"></select>
     <select class="sort" id="ksort" aria-label="เรียงลำดับ"><option value="low">ใกล้หมดก่อน</option><option value="name">ชื่อ ก–ฮ</option><option value="code">รหัส</option><option value="value">มูลค่าสูงสุด</option></select>
+    <button id="chkBtn">เช็คเครื่องมือ <span class="low" id="chkN" hidden></span></button>
     <button id="countBtn">นับสต๊อก</button>
     <button class="pri" id="addStock">+ เพิ่มรายการ</button>
   </div>
@@ -202,6 +215,9 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
   <div class="empty" id="cEmpty" hidden></div>
   </div>
   <div class="savebar" id="countSave" hidden><span id="cInfo">ยังไม่มีการแก้ไข</span><button id="cClear">ล้างที่กรอก</button><button class="pri" id="cSaveBtn" disabled>บันทึกผลนับ</button></div>
+  <div class="countbar" id="chkHead" hidden><b>เช็คเครื่องมือและอุปกรณ์</b> <span>แตะ “ใช้ได้” (หรือส่งซ่อม / ชำรุด) ทีละชิ้น แล้วกด “บันทึกการเช็ค” รายการที่เช็คแล้วจะหายไปจากหน้านี้ และจะกลับมาให้เช็คอีกครั้งเมื่อครบ 30 วัน</span></div>
+  <div id="chkWrap" hidden><div class="chklist" id="chkList"></div><div class="empty" id="chkEmpty" hidden></div></div>
+  <div class="savebar" id="chkSave" hidden><span id="chkInfo"></span><button id="chkAll">ใช้ได้ทั้งหมดที่แสดง</button><button class="pri" id="chkSaveBtn" disabled>บันทึกการเช็ค</button></div>
   <div class="tbl" id="listWrap">
   <table class="stack"><thead><tr><th>รายการ</th><th>ประเภท</th><th class="r">คงเหลือ</th><th class="r">จุดสั่งซื้อ</th><th>ที่เก็บ</th><th>สถานะ</th><th class="r">ราคาล่าสุด / มูลค่า</th></tr></thead><tbody id="krows"></tbody></table>
   <div class="empty" id="kEmpty" hidden></div>
@@ -326,6 +342,7 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
     <div class="kv" id="kKv"></div>
     <div class="mv chk" id="kCheck"><b>เช็คของ</b> <span class="cat" id="kChecked"></span>
       <div class="seg" style="margin-bottom:0"><button type="button" class="pri" data-chk="ready">เช็คแล้ว: พร้อมใช้</button><button type="button" data-chk="repair">ส่งซ่อม</button><button type="button" class="danger" data-chk="broken">ชำรุด</button></div></div>
+    <button type="button" id="mvToggle" hidden>ยืม / คืน / ปรับจำนวน</button>
     <form id="mvfm" class="mv">
       <div class="seg" role="radiogroup" aria-label="ประเภทรายการ">
         <label><input type="radio" name="mk" value="out" checked><span id="mkOut">เบิกออก</span></label>
@@ -610,6 +627,8 @@ function renderStock(){
   const r=x=>Number(x.i.min_qty)>0?Number(x.i.qty)/Number(x.i.min_qty):1e9;
   rows.sort(so==='name'?(a,b)=>a.i.name.localeCompare(b.i.name,'th'):so==='code'?(a,b)=>String(a.i.code).localeCompare(String(b.i.code),'th'):so==='value'?(a,b)=>(b.val??-1)-(a.val??-1):(a,b)=>r(a)-r(b)||a.i.name.localeCompare(b.i.name,'th'));
   if(countMode){renderCount(rows)}
+  if(chkMode){renderChk(rows)}
+  {const n=stock.filter(needCheck).length,el=$('#chkN');if(el){el.hidden=!n;el.textContent=n}}
   const rowHtml=({i,p,val})=>`<tr data-sid="${esc(i.id)}" tabindex="0"><td><div class="nm">${esc(i.name)}</div>${i.code?`<div class="cat">${esc(i.code)}</div>`:''}</td>
     <td>${KIND[i.kind]||''}</td><td class="r"><b class="num">${qn(i.qty)}</b> ${esc(i.unit)}${isLow(i)?'<div><span class="low">ต้องสั่งซื้อ</span></div>':''}</td>
     <td class="r num">${Number(i.min_qty)>0?qn(i.min_qty):'—'}</td><td>${esc(i.location)}</td><td>${isAsset(i)?`${esc(KSTAT[i.status]||'')}<div class="best${needCheck(i)?' up':''}">${esc(checkTxt(i))}</div>`:''}</td>
@@ -674,9 +693,9 @@ async function showStock(id,reload=true){
   openStock=id;$('#kName').textContent=i.name;
   $('#kMeta').textContent=[KIND[i.kind],i.code,i.cat,i.subcat,i.location&&'ที่เก็บ '+i.location,isAsset(i)&&KSTAT[i.status],
     isAsset(i)&&i.supplier&&'ซื้อจาก '+i.supplier,isAsset(i)&&i.bill_no&&'บิล '+i.bill_no,isAsset(i)&&i.purchase_date&&'ซื้อ '+thDate(i.purchase_date)].filter(Boolean).join(' · ');
-  $('#kCheck').hidden=!isAsset(i);$('#kChecked').textContent=checkTxt(i);$('#kChecked').className='cat'+(needCheck(i)?' up':'');
+  $('#kCheck').hidden=!isAsset(i);if(reload){$('#mvToggle').hidden=!isAsset(i);$('#mvfm').hidden=isAsset(i)}$('#kChecked').textContent=checkTxt(i);$('#kChecked').className='cat'+(needCheck(i)?' up':'');
   const p=unitPrice(i);
-  $('#kKv').innerHTML=[['คงเหลือ',qn(i.qty)+' '+esc(i.unit)+(isLow(i)?' <span class="low">ต้องสั่งซื้อ</span>':'')],['จุดสั่งซื้อ',Number(i.min_qty)>0?qn(i.min_qty):'—'],
+  $('#kKv').innerHTML=[['คงเหลือ',qn(i.qty)+' '+esc(i.unit)+(isLow(i)?' <span class="low">ต้องสั่งซื้อ</span>':'')],...(isAsset(i)?[]:[['จุดสั่งซื้อ',Number(i.min_qty)>0?qn(i.min_qty):'—']]),
     [p&&p.own?'ราคาซื้อ / หน่วย':'ราคาถูกสุดล่าสุด',p?baht(p.price):'—'],['มูลค่าคงเหลือ',p?baht(p.price*Number(i.qty)):'—']].map(([l,v])=>`<div><span>${l}</span><b class="num">${v}</b></div>`).join('');
   $('#kEdit').hidden=false;$('#kPrice').hidden=!priceOf(i);
   if(!$('#dK').open){$('#mvfm').reset();$('#mvErr').textContent='';$('#kHist').innerHTML='<li class="cat">กำลังโหลด…</li>';$('#dK').showModal()}
@@ -734,6 +753,34 @@ async function renCat(old){const n=$('#catRen').value.trim().replace(/\s+/g,' ')
 async function delCat(n,btn){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='ยืนยัน?';return}
   try{must(await sb.from('pd_categories').delete().eq('name',n));toast('ลบหมวดแล้ว');await loadData();renderCats()}catch(err){$('#catErr').textContent='ไม่สำเร็จ: '+err.message}}
 
+// ---------- tool check mode ----------
+let chkMode=false;const chkDraft=new Map();
+function renderChk(rows){
+  let last=null;
+  $('#chkList').innerHTML=rows.map(({i})=>{const g=i.cat||'ไม่ระบุหมวด',st=chkDraft.get(i.id);
+    const head=g!==last?(last=g,`<div class="chkgrp">${esc(g)}</div>`):'';
+    const b=(v,l,c)=>`<button type="button" class="${c}" data-cs="${v}" aria-pressed="${st===v}">${l}</button>`;
+    return head+`<div class="chkrow${st?' done':''}" data-cid="${esc(i.id)}"><div class="chkname"><b>${esc(i.name)}</b><span class="cat">${[i.code,i.subcat,i.location&&'ที่เก็บ '+i.location,qn(i.qty)+' '+i.unit].filter(Boolean).map(esc).join(' · ')}</span>
+      <span class="cat${i.last_checked?'':' up'}">${esc(checkTxt(i))}${i.status!=='ready'?' · ตอนนี้: '+esc(KSTAT[i.status]):''}</span></div>
+      <div class="chkbtns">${b('ready','✓ ใช้ได้','ok')}${b('repair','ส่งซ่อม','')}${b('broken','ชำรุด','bad')}</div></div>`}).join('');
+  const e=$('#chkEmpty');e.hidden=!!rows.length;e.textContent=stock.some(needCheck)?'หมวดนี้เช็คครบแล้ว':'เช็คครบทุกชิ้นแล้ว รายการจะกลับมาให้เช็คอีกครั้งเมื่อครบ 30 วัน';
+  const n=chkDraft.size;$('#chkInfo').textContent=n?`เลือกแล้ว ${n} ชิ้น (ยังไม่ได้บันทึก)`:'ยังไม่ได้เลือก';$('#chkSaveBtn').disabled=!n;$('#chkSaveBtn').textContent=n?`บันทึกการเช็ค (${n})`:'บันทึกการเช็ค';
+  $('#chkAll').hidden=!rows.length;
+}
+function setChkMode(on){
+  if(on&&countMode)setCountMode(false);if(countMode)return;
+  if(!on&&chkDraft.size&&$('#chkBtn').dataset.sure!=='1'){$('#chkBtn').dataset.sure='1';$('#chkBtn').textContent='ยังไม่ได้บันทึก กดอีกครั้งเพื่อออก';return}
+  chkMode=on;chkDraft.clear();$('#chkBtn').dataset.sure='';$('#chkBtn').innerHTML=on?'กลับไปหน้ารายการ':'เช็คเครื่องมือ <span class="low" id="chkN" hidden></span>';
+  $('#chkBtn').classList.toggle('pri',on);for(const id of ['chkHead','chkWrap','chkSave'])$('#'+id).hidden=!on;$('#listWrap').hidden=on;$('#addStock').hidden=on;$('#countBtn').hidden=on;
+  skind=on?'check':'all';ksub='';renderStock();window.scrollTo({top:0});
+}
+async function saveChk(){
+  const list=[...chkDraft];if(!list.length)return;const b=$('#chkSaveBtn');b.disabled=true;let ok=0,fail=0;
+  for(const [n,[id,st]] of list.entries()){$('#chkInfo').textContent=`กำลังบันทึก ${n+1}/${list.length}…`;
+    try{must(await sb.rpc('pd_stock_check',{p_item:id,p_status:st}));chkDraft.delete(id);ok++}catch{fail++}}
+  await loadData();toast(`บันทึกการเช็ค ${ok} ชิ้นแล้ว`+(fail?` · ไม่สำเร็จ ${fail}`:''));b.disabled=false;
+}
+
 // ---------- stock count ----------
 let countMode=false;const draft=new Map();
 function draftOf(id){if(!draft.has(id))draft.set(id,{});return draft.get(id)}
@@ -758,6 +805,7 @@ function renderCount(rows){
   if(keep){const el=document.querySelector(`#crows tr[data-cid="${CSS.escape(keep[0])}"] .cin[data-f="${keep[1]}"]`);if(el){el.focus();try{el.setSelectionRange(keep[2],keep[2])}catch{}}}
 }
 function setCountMode(on){
+  if(on&&chkMode)setChkMode(false);if(on&&chkMode)return;
   if(!on&&changedRows().length&&$('#countBtn').dataset.sure!=='1'){$('#countBtn').dataset.sure='1';$('#countBtn').textContent='ยังไม่ได้บันทึก กดอีกครั้งเพื่อออก';return}
   countMode=on;if(!on)draft.clear();$('#countBtn').dataset.sure='';$('#countBtn').textContent=on?'กลับไปหน้ารายการ':'นับสต๊อก';
   $('#countBtn').classList.toggle('pri',on);for(const id of ['countHead','countWrap','countSave'])$('#'+id).hidden=!on;$('#listWrap').hidden=on;$('#addStock').hidden=on;
@@ -859,6 +907,13 @@ $('#krows').onclick=e=>{const g=e.target.closest('tr[data-grp]');if(g)return tog
 $('#krows').onkeydown=e=>{const g=e.target.closest('tr[data-grp]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return togGrp(g.dataset.grp)}const r=e.target.closest('tr[data-sid]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showStock(r.dataset.sid)}};
 $('#addStock').onclick=()=>openSI();
 $('#countBtn').onclick=()=>setCountMode(!countMode);
+$('#chkBtn').onclick=()=>setChkMode(!chkMode);
+$('#chkList').onclick=e=>{const b=e.target.closest('[data-cs]');if(!b)return;const id=b.closest('.chkrow').dataset.cid,v=b.dataset.cs;
+  chkDraft.get(id)===v?chkDraft.delete(id):chkDraft.set(id,v);renderStock()};
+$('#chkAll').onclick=()=>{for(const r of document.querySelectorAll('#chkList .chkrow'))if(!chkDraft.has(r.dataset.cid))chkDraft.set(r.dataset.cid,'ready');renderStock()};
+$('#chkSaveBtn').onclick=saveChk;
+$('#mvToggle').onclick=()=>{$('#mvfm').hidden=false;$('#mvToggle').hidden=true;$('#mvQty').focus()};
+window.addEventListener('beforeunload',e=>{if(chkMode&&chkDraft.size){e.preventDefault();e.returnValue=''}});
 $('#crows').addEventListener('input',e=>{const t=e.target.closest('.cin');if(!t)return;const tr=t.closest('tr'),id=tr.dataset.cid;draftOf(id)[t.dataset.f]=t.value;countInfo();
   if(t.dataset.f==='q'){const i=stock.find(x=>x.id===id),td=t.parentElement;let dv=td.querySelector('.chg');const df=t.value===''?null:Number(t.value)-Number(i.qty);
     if(!df){dv&&dv.remove();return}if(!dv){dv=document.createElement('div');td.appendChild(dv)}dv.className='chg '+(df<0?'up':'dn');dv.textContent=(df>0?'+':'')+qn(df)}});
