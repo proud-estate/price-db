@@ -132,14 +132,14 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
 .chkgrp{font-weight:700;font-size:15px;margin:10px 0 0}
 .chkrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
 .chkrow.done{border-color:var(--ink);background:var(--soft)}
-.chkname{display:flex;flex-direction:column;gap:2px;flex:1 1 240px}.chkname b{font-size:16px}
+.chkname{display:flex;flex-direction:column;gap:2px;flex:1 1 200px;cursor:pointer}.chkname b{font-size:16px}
 .chkbtns{display:flex;gap:6px;flex-wrap:wrap}
 .chkbtns button{min-height:44px;padding:6px 14px;border-radius:99px}
 .chkbtns button.ok{font-weight:700}
 .chkbtns button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chkbtns button.bad[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #mvToggle{margin:6px 0 4px}
-@media(max-width:600px){.chkbtns{width:100%}.chkbtns button{flex:1}}
+@media(max-width:600px){.chkbtns{width:100%}.chkbtns button{flex:1}.savebar span{flex-basis:100%}.savebar button{flex:1}}
 .withpic{display:flex;gap:10px;align-items:center}
 .thumb{flex:none;width:48px;height:48px;min-height:0;padding:0;border-radius:10px;overflow:hidden;border:1.5px solid var(--line);background:var(--soft);display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -161,13 +161,17 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
 .gal figcaption .tag{margin:0;align-self:center}
 .gadd{flex:none;width:132px;height:100px;min-height:0;border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px}
 .gadd small{font-size:11px;color:var(--mute);font-weight:500}
+#picTools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px 12px 12px;background:#000}
+#picTools button{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:99px;min-height:40px;padding:4px 14px;font-size:14px}
+#picTools button.danger{color:#ff8fb7;border-color:#ff8fb7}
+.picdlg{min-width:min(96vw,320px);min-height:180px}
 #picNav{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;align-items:center;gap:14px;color:#fff}
 #picNav button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:99px;width:44px;height:44px;font-size:24px;padding:0}
 #picNav span{background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
 .edwrap{display:flex;justify-content:center;background:var(--soft);border-radius:12px;padding:8px}
 #edCanvas{max-width:100%;touch-action:none;cursor:crosshair;border-radius:6px}
 .picdlg{max-width:min(96vw,1000px);width:auto;padding:0;background:#000}
-.picdlg img{display:block;max-width:96vw;max-height:88vh;object-fit:contain}
+.picdlg img{display:block;margin:0 auto;max-width:96vw;max-height:78vh;object-fit:contain}
 .picdlg .x0{position:absolute;top:6px;right:6px;color:#fff;background:rgba(0,0,0,.5);border-radius:99px;width:40px;height:40px}
 @media(max-width:600px){.stack td .withpic{display:flex}}
 .x0{border:0;background:none;font-size:24px;line-height:1;padding:4px 10px}
@@ -405,7 +409,9 @@ tr.sgrp td{padding:6px 14px 6px 34px;font-size:13px;font-weight:700;color:var(--
   </div>
 </dialog>
 <dialog id="dPic" class="picdlg"><button type="button" class="x0" data-close aria-label="ปิด">×</button><img id="picBig" alt="">
-  <div id="picNav" hidden><button type="button" id="picPrev" aria-label="รูปก่อนหน้า">‹</button><span id="picCount"></span><button type="button" id="picNext" aria-label="รูปถัดไป">›</button></div></dialog>
+  
+  <div id="picNav" hidden><button type="button" id="picPrev" aria-label="รูปก่อนหน้า">‹</button><span id="picCount"></span><button type="button" id="picNext" aria-label="รูปถัดไป">›</button></div>
+  <div id="picTools" hidden><button type="button" data-pt="rep">เปลี่ยนรูป</button><button type="button" data-pt="edit">แก้ไข</button><button type="button" data-pt="del" class="danger">ลบรูป</button></div></dialog>
 <dialog id="dEdit">
   <div class="dh"><h2>แก้ไขรูป</h2><button type="button" class="x0" data-close aria-label="ปิด">×</button></div>
   <div class="db"><div class="edwrap"><canvas id="edCanvas"></canvas></div><p class="hint" id="edHint"></p>
@@ -943,9 +949,10 @@ function picBlock(el,key){
     const ed=t.closest('[data-edit]');if(ed)return openEditor(row(ed.dataset.edit));};
 }
 // viewer
-let viewList=[],viewIx=0;
-function viewPic(key,ix){viewList=shared(key);viewIx=+ix||0;showView();$('#dPic').showModal()}
-function showView(){const r=viewList[viewIx];if(!r)return;$('#picBig').src=urlMap[r.path]||'';$('#picNav').hidden=viewList.length<2;$('#picCount').textContent=`${viewIx+1} / ${viewList.length}`}
+let viewList=[],viewIx=0,viewKey='';
+function viewPic(key,ix){viewKey=key;viewList=shared(key);viewIx=+ix||0;showView();$('#dPic').showModal()}
+function showView(){const r=viewList[viewIx];if(!r)return;$('#picBig').src=urlMap[r.path]||'';$('#picNav').hidden=viewList.length<2;$('#picCount').textContent=`${viewIx+1} / ${viewList.length}`;
+  const mine=own(viewKey).some(x=>x.id===r.id);$('#picTools').hidden=!mine;const d=$('#picTools [data-pt=del]');d.dataset.sure='';d.textContent='ลบรูป'}
 // editor
 let ed=null;
 async function openEditor(row){
@@ -1064,10 +1071,13 @@ $('#edReset').onclick=()=>{ed.rot=0;ed.crop=null;edDraw()};$('#edSave').onclick=
  cv.addEventListener('pointerdown',e=>{if(!ed)return;cv.setPointerCapture(e.pointerId);ed.drag=edPt(e);ed.crop=null;edPaint()});
  cv.addEventListener('pointermove',e=>{if(!ed||!ed.drag)return;const p=edPt(e),d=ed.drag;ed.crop={x:Math.min(d.x,p.x),y:Math.min(d.y,p.y),w:Math.abs(p.x-d.x),h:Math.abs(p.y-d.y)};edPaint()});
  cv.addEventListener('pointerup',()=>{if(ed){ed.drag=null;if(ed.crop&&(ed.crop.w<8||ed.crop.h<8))ed.crop=null;edPaint()}});}
-$('#dPic').onclick=e=>{if(!e.target.closest('#picNav'))$('#dPic').close()};
+$('#dPic').onclick=e=>{if(!e.target.closest('#picNav,#picTools'))$('#dPic').close()};
+$('#picTools').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;e.stopPropagation();const r=viewList[viewIx];if(!r)return;
+  if(b.dataset.pt==='del'&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อลบ';return}
+  $('#dPic').close();if(b.dataset.pt==='rep')replaceImage(r);if(b.dataset.pt==='edit')openEditor(r);if(b.dataset.pt==='del')delImage(r)};
 $('#countBtn').onclick=()=>setCountMode(!countMode);
 $('#chkBtn').onclick=()=>setChkMode(!chkMode);
-$('#chkList').onclick=e=>{const b=e.target.closest('[data-cs]');if(!b)return;const id=b.closest('.chkrow').dataset.cid,v=b.dataset.cs;
+$('#chkList').onclick=e=>{const nmEl=e.target.closest('.chkname');if(nmEl)return showStock(nmEl.closest('.chkrow').dataset.cid);const b=e.target.closest('[data-cs]');if(!b)return;const id=b.closest('.chkrow').dataset.cid,v=b.dataset.cs;
   chkDraft.get(id)===v?chkDraft.delete(id):chkDraft.set(id,v);renderStock()};
 $('#chkAll').onclick=()=>{for(const r of document.querySelectorAll('#chkList .chkrow'))if(!chkDraft.has(r.dataset.cid))chkDraft.set(r.dataset.cid,'ready');renderStock()};
 $('#chkSaveBtn').onclick=saveChk;
