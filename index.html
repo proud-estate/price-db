@@ -909,6 +909,16 @@ async function addImages(key){
     catch(err){toast('อัปโหลดไม่สำเร็จ: '+(err.message||''))}}
   if(done)toast(`เพิ่มรูปแล้ว ${done} รูป`);await loadData();
 }
+async function replaceImage(row){
+  const f=await new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>res(i.files[0]||null);i.click()});
+  if(!f)return;if(!/^image\//.test(f.type)){toast('เลือกไฟล์รูปภาพ');return}
+  toast('กำลังเปลี่ยนรูป…');
+  try{const blob=await toJpeg(f),path=newPath(row.owner_kind+':'+row.owner_key);
+    must(await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false}));
+    must(await sb.from('pd_images').update({path}).eq('id',row.id));await sb.storage.from(BUCKET).remove([row.path]);
+    toast('เปลี่ยนรูปแล้ว');await loadData()}
+  catch(err){toast('เปลี่ยนรูปไม่สำเร็จ: '+(err.message||''))}
+}
 async function delImage(row){
   try{must(await sb.from('pd_images').delete().eq('id',row.id));await sb.storage.from(BUCKET).remove([row.path]);toast('ลบรูปแล้ว');await loadData()}
   catch(err){toast('ลบรูปไม่สำเร็จ: '+(err.message||''))}
@@ -922,13 +932,14 @@ function picBlock(el,key){
   picCtx={el,key};const mine=own(key),L=shared(key),isShared=!mine.length&&L.length;
   el.innerHTML=`<div class="gal">${L.map((r,ix)=>{const u=urlMap[r.path];return `<figure class="${ix===0?'main':''}">
       <button type="button" class="gimg" data-view="${esc(key)}" data-ix="${ix}" aria-label="ดูรูป ${ix+1}">${u?`<img src="${esc(u)}" alt="">`:'…'}</button>
-      ${isShared?'':`<figcaption>${ix===0?'<span class="tag">รูปหลัก</span>':`<button type="button" data-main="${esc(r.id)}">ตั้งเป็นหลัก</button>`}<button type="button" data-edit="${esc(r.id)}">แก้ไข</button><button type="button" class="danger" data-del="${esc(r.id)}">ลบ</button></figcaption>`}</figure>`}).join('')}
+      ${isShared?'':`<figcaption>${ix===0?'<span class="tag">รูปหลัก</span>':`<button type="button" data-main="${esc(r.id)}">ตั้งเป็นหลัก</button>`}<button type="button" data-rep="${esc(r.id)}">เปลี่ยนรูป</button><button type="button" data-edit="${esc(r.id)}">แก้ไข</button><button type="button" class="danger" data-del="${esc(r.id)}">ลบ</button></figcaption>`}</figure>`}).join('')}
     <button type="button" class="gadd" data-add>${L.length?'+ เพิ่มรูป':'+ ถ่าย / เลือกรูป'}<small>เลือกได้หลายรูป</small></button></div>`+
     (isShared?'<div class="hint">รูปนี้มาจากรายการชื่อเดียวกัน กด “+ เพิ่มรูป” เพื่อใส่รูปของรายการนี้เอง</div>':'');
   el.onclick=e=>{const t=e.target;const row=id=>mine.find(r=>r.id===id);
     if(t.closest('[data-add]'))return addImages(key);
     const d=t.closest('[data-del]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='ยืนยันลบ?';return}return delImage(row(d.dataset.del))}
     const m=t.closest('[data-main]');if(m)return makeMain(key,row(m.dataset.main));
+    const rp=t.closest('[data-rep]');if(rp)return replaceImage(row(rp.dataset.rep));
     const ed=t.closest('[data-edit]');if(ed)return openEditor(row(ed.dataset.edit));};
 }
 // viewer
